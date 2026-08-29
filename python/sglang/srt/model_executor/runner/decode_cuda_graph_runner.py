@@ -1512,7 +1512,20 @@ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
             )
         else:
             assert isinstance(output, PPProxyTensors)
-            return PPProxyTensors({k: v[: self.bs] for k, v in output.tensors.items()})
+            # A PP proxy tensor may legitimately be None. mHC models fold
+            # `residual` into `hidden_states` and return residual=None; the next
+            # stage's mHC split reconstructs it. Slicing that None raises
+            # TypeError, so pass it through untouched.
+            #
+            # The key must stay present: dropping it turns this into a KeyError
+            # in the consuming stage, which reads pp_proxy_tensors["residual"]
+            # unconditionally.
+            return PPProxyTensors(
+                {
+                    k: (v[: self.bs] if v is not None else None)
+                    for k, v in output.tensors.items()
+                }
+            )
 
     def get_spec_info(self, num_tokens: int):
         spec_info = None
