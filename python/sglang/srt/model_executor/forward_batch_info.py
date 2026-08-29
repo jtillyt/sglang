@@ -1781,7 +1781,12 @@ class PPProxyTensors:
         if isinstance(key, str):
             return self.tensors[key]
         elif isinstance(key, slice):
-            return self.__class__({k: v[key] for k, v in self.tensors.items()})
+            return self.__class__(
+                {
+                    k: (v[key] if v is not None else None)
+                    for k, v in self.tensors.items()
+                }
+            )
 
     def __setitem__(self, key: str, value: torch.Tensor):
         self.tensors[key] = value

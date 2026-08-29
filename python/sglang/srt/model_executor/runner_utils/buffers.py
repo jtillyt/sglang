@@ -146,6 +146,12 @@ class DecodeInputBuffers(ForwardInputBuffers):
                     pp_proxy_tensors["residual"] = torch.zeros(
                         residual_shape, dtype=dtype
                     )
+                else:
+                    # mHC models fold `residual` into `hidden_states` and carry
+                    # residual=None through the PP proxy. The key must still be
+                    # present: models read pp_proxy_tensors["residual"]
+                    # unconditionally on every non-first stage.
+                    pp_proxy_tensors["residual"] = None
                 if pp_proxy_topk_size is not None:
                     pp_proxy_tensors["topk_indices"] = torch.zeros(
                         (max_num_token, pp_proxy_topk_size), dtype=torch.int32
@@ -404,6 +410,12 @@ class PrefillInputBuffers(ForwardInputBuffers):
                     pp_proxy_tensors["residual"] = torch.zeros(
                         residual_shape, dtype=dtype
                     )
+                else:
+                    # mHC models fold `residual` into `hidden_states` and carry
+                    # residual=None through the PP proxy. The key must still be
+                    # present: models read pp_proxy_tensors["residual"]
+                    # unconditionally on every non-first stage.
+                    pp_proxy_tensors["residual"] = None
                 if pp_proxy_topk_size is not None:
                     pp_proxy_tensors["topk_indices"] = torch.zeros(
                         (max_num_tokens, pp_proxy_topk_size), dtype=torch.int32

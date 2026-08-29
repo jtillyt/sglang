@@ -137,6 +137,12 @@ def _allocate_decode_buffers(
                     else (max_num_token, hidden_size)
                 )
                 pp_proxy_tensors["residual"] = torch.zeros(residual_shape, dtype=dtype)
+            else:
+                # mHC models fold `residual` into `hidden_states` and carry
+                # residual=None through the PP proxy. The key must still be
+                # present: models read pp_proxy_tensors["residual"]
+                # unconditionally on every non-first stage.
+                pp_proxy_tensors["residual"] = None
             if pp_proxy_topk_size is not None:
                 pp_proxy_tensors["topk_indices"] = torch.zeros(
                     (max_num_token, pp_proxy_topk_size), dtype=torch.int32
@@ -657,7 +663,10 @@ class BaseRunner(ABC):
                 and "pp_proxy_tensors" in inspect.signature(mr.model.forward).parameters
             ):
                 kwargs["pp_proxy_tensors"] = PPProxyTensors(
-                    {k: v.clone() for k, v in pp_proxy_tensors.tensors.items()}
+                    {
+                        k: (v.clone() if v is not None else None)
+                        for k, v in pp_proxy_tensors.tensors.items()
+                    }
                 )
             if not mr.is_generation:
                 kwargs["get_embedding"] = True

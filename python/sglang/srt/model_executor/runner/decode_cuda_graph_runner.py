@@ -1210,7 +1210,10 @@ class DecodeCudaGraphRunner(BaseCudaGraphRunner):
                     and "pp_proxy_tensors" in inspect.signature(forward).parameters
                 ):
                     kwargs["pp_proxy_tensors"] = PPProxyTensors(
-                        {k: v.clone() for k, v in pp_proxy_tensors.tensors.items()}
+                        {
+                            k: (v.clone() if v is not None else None)
+                            for k, v in pp_proxy_tensors.tensors.items()
+                        }
                     )
                 if (
                     self.model_runner.spec_algorithm.is_dflash_family()
